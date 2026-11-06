@@ -1,0 +1,17 @@
+# Dependências
+node_modules/
+
+# Compilação e testes
+dist/
+coverage/
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Arquivos locais
+.DS_Store
