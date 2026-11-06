@@ -1,0 +1,18 @@
+# Dependências
+node_modules/
+
+# Compilação
+dist/
+coverage/
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Editor e sistema
+.vscode/
+.DS_Store
