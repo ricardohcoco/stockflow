@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --env-file=.env.test --import tsx --test src/tests/auth.test.ts src/tests/loginLimiter.test.ts",
+    "test": "node --env-file=.env.test --import tsx --test src/tests/auth.test.ts src/tests/loginLimiter.test.ts src/tests/products.test.ts src/tests/movements.test.ts",
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc",

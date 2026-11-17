@@ -8,7 +8,8 @@ import { getMe } from "./controller/userController.js";
 import { AppError } from "./errors/AppError.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import { loginLimiter } from "./middlewares/loginLimiter.js";
-
+import { registerProduct, getProduct, getProducts, editProduct, inactivateProduct } from "./controller/productController.js";
+import { createStockMovement, getProductMovements } from "./controller/movementController.js";
 
 export const app = express();
 
@@ -48,6 +49,20 @@ app.post("/users", registerUser);
 app.post("/login", loginLimiter, login);
 
 app.get("/users/me", authMiddleware, getMe);
+
+app.post("/products", authMiddleware, registerProduct);
+
+app.get("/products", authMiddleware, getProducts);
+
+app.get("/products/:id", authMiddleware, getProduct);
+
+app.put("/products/:id", authMiddleware, editProduct);
+
+app.patch("/products/:id/deactivate", authMiddleware, inactivateProduct);
+
+app.post("/products/:id/movements", authMiddleware, createStockMovement);
+
+app.get("/products/:id/movements", authMiddleware, getProductMovements);
 
 app.use((_req, _res, next) => {
     next(new AppError("Rota não encontrada.", 404));
