@@ -1,47 +1,92 @@
-import { useEffect, useState } from "react";
-
-type ApiStatus = {
-  status: string;
-  message: string;
-};
+import { NavLink, Route, Routes } from "react-router";
+import styles from "./App.module.css";
+import Dashboard from "./pages/Dashboard";
+import Products from "./pages/Products";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import useAuth from "./hooks/useAuth";
+import ProtectedRoute from "./ProtectedRoute";
 
 export default function App() {
-  const [message, setMessage] = useState("Conectando à API...");
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function checkApi() {
-      try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL}/health`, {
-          signal: controller.signal,
-        });
-
-        if (!response.ok) {
-          throw new Error("Falha na resposta da API.");
-        }
-
-        const data: ApiStatus = await response.json();
-
-        if (!controller.signal.aborted) {
-          setMessage(data.message);
-        }
-      } catch {
-        if (!controller.signal.aborted) {
-          setMessage("Não foi possível conectar à API.");
-        }
-      }
-    }
-
-    void checkApi();
-
-    return () => controller.abort();
-  }, []);
+  const { isAuthenticated, isInitializing } = useAuth();
 
   return (
-    <main>
-      <h1>StockFlow</h1>
-      <p>{message}</p>
-    </main>
+    <div className={styles.app}>
+      <header className={styles.header}>
+        <div className={styles.headerContent}>
+          <span className={styles.logo}>StockFlow</span>
+
+          <nav className={styles.navigation} aria-label="Navegação principal">
+            {!isInitializing && (
+              <>
+                {isAuthenticated ? (
+                  <>
+                    <NavLink
+                      to="/"
+                      end
+                      className={({ isActive }) =>
+                        isActive ? styles.activeLink : styles.link
+                      }
+                    >
+                      Dashboard
+                    </NavLink>
+
+                    <NavLink
+                      to="/products"
+                      className={({ isActive }) =>
+                        isActive ? styles.activeLink : styles.link
+                      }
+                    >
+                      Produtos
+                    </NavLink>
+                  </>
+                ) : (
+                  <>
+                    <NavLink
+                      to="/login"
+                      className={({ isActive }) =>
+                        isActive ? styles.activeLink : styles.link
+                      }
+                    >
+                      Entrar
+                    </NavLink>
+
+                    <NavLink
+                      to="/register"
+                      className={({ isActive }) =>
+                        isActive ? styles.activeLink : styles.link
+                      }
+                    >
+                      Criar conta
+                    </NavLink>
+                  </>
+                )}
+              </>
+            )}
+          </nav>
+        </div>
+      </header>
+
+      <main className={styles.main}>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/products" element={<Products />} />
+          </Route>
+
+          <Route
+            path="*"
+            element={
+              <section>
+                <h1>Página não encontrada</h1>
+                <p>O endereço informado não existe.</p>
+              </section>
+            }
+          />
+        </Routes>
+      </main>
+    </div>
   );
 }
