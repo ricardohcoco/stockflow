@@ -41,3 +41,17 @@ export function updateProduct(
     );
 }
 
+export function deactivateProduct(
+    token: string,
+    productId: string
+): Promise<unknown> {
+    return apiRequest<unknown>(
+        `/products/${productId}/deactivate`,
+        {
+            method: "PATCH",
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        }
+    );
+}

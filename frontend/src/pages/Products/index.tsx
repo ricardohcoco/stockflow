@@ -1,12 +1,11 @@
 import styles from "./Products.module.css";
 import useAuth from "../../hooks/useAuth";
-import { getProducts } from "../../services/productService";
+import { getProducts, deactivateProduct } from "../../services/productService";
 import { ApiError } from "../../services/api";
 import type { Product } from "../../types/products";
 import { useEffect, useState } from "react";
 import ProductForm from "../../components/ProductForm";
-import  EditProductForm  from "../../components/EditProductForm";
-
+import EditProductForm from "../../components/EditProductForm";
 
 export default function Products() {
   const { token } = useAuth();
@@ -16,6 +15,8 @@ export default function Products() {
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [deactivatingId, setDeactivatingId] = useState<string | null>(null);
+  const [deactivateError, setDeactivateError] = useState("");
 
   function handleProductCreated() {
     setRefreshKey((current) => current + 1);
@@ -57,7 +58,6 @@ export default function Products() {
     };
   }, [token, refreshKey]);
 
-
   function handleEdit(product: Product) {
     if (!product.active) return;
     setEditingProduct(product);
@@ -69,7 +69,40 @@ export default function Products() {
 
   function handleProductUpdated() {
     setEditingProduct(null);
-    setRefreshKey((current) => current + 1)
+    setRefreshKey((current) => current + 1);
+  }
+
+  async function handleDeactivate(product: Product) {
+    if (!token || !product.active || deactivatingId !== null) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Deseja realmente inativar o produto "${product.name}"?`,
+    );
+
+    if (!confirmed) return;
+
+    setDeactivateError("");
+    setDeactivatingId(product.id);
+
+    try {
+      await deactivateProduct(token, product.id);
+
+      setEditingProduct((current) =>
+        current?.id === product.id ? null : current,
+      );
+
+      setRefreshKey((current) => current + 1);
+    } catch (error) {
+      setDeactivateError(
+        error instanceof ApiError
+          ? error.message
+          : "Não foi possível inativar o produto.",
+      );
+    } finally {
+      setDeactivatingId(null);
+    }
   }
 
   if (!token) {
@@ -94,6 +127,12 @@ export default function Products() {
       {error && (
         <p className={styles.error} role="alert">
           {error}
+        </p>
+      )}
+
+      {deactivateError && (
+        <p className={styles.error} role="alert">
+          {deactivateError}
         </p>
       )}
 
@@ -141,14 +180,27 @@ export default function Products() {
                     </span>
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className={styles.editButton}
-                      onClick={() => handleEdit(product)}
-                      disabled={!product.active}
-                    >
-                      Editar
-                    </button>
+                    <div className={styles.actions}>
+                      <button
+                        type="button"
+                        className={styles.editButton}
+                        onClick={() => handleEdit(product)}
+                        disabled={!product.active}
+                      >
+                        Editar
+                      </button>
+
+                      <button
+                        type="button"
+                        className={styles.deactivateButton}
+                        onClick={() => void handleDeactivate(product)}
+                        disabled={!product.active || deactivatingId !== null}
+                      >
+                        {deactivatingId === product.id
+                          ? "Inativando..."
+                          : "Inativar"}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
