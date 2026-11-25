@@ -1,11 +1,161 @@
+import styles from "./Products.module.css";
+import useAuth from "../../hooks/useAuth";
+import { getProducts } from "../../services/productService";
+import { ApiError } from "../../services/api";
+import type { Product } from "../../types/products";
+import { useEffect, useState } from "react";
+import ProductForm from "../../components/ProductForm";
+import  EditProductForm  from "../../components/EditProductForm";
+
+
 export default function Products() {
-    return (
-        <section>
-            <h1>Produtos</h1>
-            <p>
-                Nesta página você poderá cadastrar,
-                consultar, editar e inativar produtos.
-            </p>
-        </section>
-    );
+  const { token } = useAuth();
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+
+  function handleProductCreated() {
+    setRefreshKey((current) => current + 1);
+  }
+
+  useEffect(() => {
+    if (!token) return;
+
+    const authToken = token;
+    let cancelled = false;
+
+    async function loadProducts() {
+      try {
+        const response = await getProducts(authToken);
+
+        if (!cancelled) {
+          setProducts(response.products);
+          setError("");
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setError(
+            error instanceof ApiError
+              ? error.message
+              : "Não foi possível carregar os produtos.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadProducts();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token, refreshKey]);
+
+
+  function handleEdit(product: Product) {
+    if (!product.active) return;
+    setEditingProduct(product);
+  }
+
+  function handleCancelEdit() {
+    setEditingProduct(null);
+  }
+
+  function handleProductUpdated() {
+    setEditingProduct(null);
+    setRefreshKey((current) => current + 1)
+  }
+
+  if (!token) {
+    return <p>É necessário estar autenticado para consultar os produtos.</p>;
+  }
+
+  if (loading) {
+    return <p>Carregando produtos...</p>;
+  }
+
+  return (
+    <section className={styles.container}>
+      <div className={styles.heading}>
+        <div>
+          <h1>Produtos</h1>
+          <p>Consulte os produtos cadastrados no estoque.</p>
+        </div>
+
+        <span className={styles.container}>{products.length} produto(s)</span>
+      </div>
+
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+
+      <ProductForm onCreated={handleProductCreated} />
+
+      {editingProduct && (
+        <EditProductForm
+          key={editingProduct.id}
+          product={editingProduct}
+          onUpdated={handleProductUpdated}
+          onCancel={handleCancelEdit}
+        />
+      )}
+
+      {products.length === 0 ? (
+        <p className={styles.empty}>Nenhum produto cadastrado.</p>
+      ) : (
+        <div className={styles.tableWrapper}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>SKU</th>
+                <th>Quantidade</th>
+                <th>Estoque mínimo</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {products.map((product) => (
+                <tr key={product.id}>
+                  <td>{product.name}</td>
+                  <td>{product.sku}</td>
+                  <td>{product.quantity}</td>
+                  <td>{product.min_quantity}</td>
+                  <td>
+                    <span
+                      className={
+                        product.active ? styles.active : styles.inactive
+                      }
+                    >
+                      {product.active ? "Ativo" : "Inativo"}
+                    </span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className={styles.editButton}
+                      onClick={() => handleEdit(product)}
+                      disabled={!product.active}
+                    >
+                      Editar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
 }
