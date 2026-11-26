@@ -6,6 +6,8 @@ import type { Product } from "../../types/products";
 import { useEffect, useState } from "react";
 import ProductForm from "../../components/ProductForm";
 import EditProductForm from "../../components/EditProductForm";
+import MovementHistory from "../../components/MovementHistory";
+import MovementForm from "../../components/MovementForm";
 
 export default function Products() {
   const { token } = useAuth();
@@ -17,6 +19,10 @@ export default function Products() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [deactivatingId, setDeactivatingId] = useState<string | null>(null);
   const [deactivateError, setDeactivateError] = useState("");
+  const [selectedHistoryProduct, setSelectedHistoryProduct] =
+    useState<Product | null>(null);
+  const [selectedMovementProduct, setSelectedMovementProduct] =
+    useState<Product | null>(null);
 
   function handleProductCreated() {
     setRefreshKey((current) => current + 1);
@@ -103,6 +109,28 @@ export default function Products() {
     } finally {
       setDeactivatingId(null);
     }
+  }
+
+  function handleShowHistory(product: Product) {
+    setSelectedHistoryProduct(product);
+  }
+
+  function handleCloseHistory() {
+    setSelectedHistoryProduct(null);
+  }
+
+  function handleShowMovement(product: Product) {
+    if (!product.active) return;
+    setSelectedMovementProduct(product);
+  }
+
+  function handleCancelMovement() {
+    setSelectedMovementProduct(null);
+  }
+
+  function handleMovementCreated() {
+    setSelectedMovementProduct(null);
+    setRefreshKey((previous) => previous + 1);
   }
 
   if (!token) {
@@ -200,12 +228,61 @@ export default function Products() {
                           ? "Inativando..."
                           : "Inativar"}
                       </button>
+
+                      <button
+                        type="button"
+                        className={styles.historyButton}
+                        onClick={() => handleShowHistory(product)}
+                      >
+                        Histórico
+                      </button>
+
+                      <button
+                        type="button"
+                        className={styles.movementButton}
+                        onClick={() => handleShowMovement(product)}
+                        disabled={!product.active || deactivatingId !== null}
+                      >
+                        Movimentar
+                      </button>
                     </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {selectedMovementProduct && (
+        <div className={styles.movementSection}>
+          <MovementForm
+            key={selectedMovementProduct.id}
+            product={selectedMovementProduct}
+            onCreated={handleMovementCreated}
+            onCancel={handleCancelMovement}
+          />
+        </div>
+      )}
+
+      {selectedHistoryProduct && (
+        <div className={styles.historySection}>
+          <div className={styles.historyActions}>
+            <button
+              type="button"
+              className={styles.closeHistoryButton}
+              onClick={handleCloseHistory}
+            >
+              Fechar Histórico
+            </button>
+          </div>
+
+          <MovementHistory
+            key={selectedHistoryProduct.id}
+            productId={selectedHistoryProduct.id}
+            productName={selectedHistoryProduct.name}
+            refreshKey={refreshKey}
+          />
         </div>
       )}
     </section>
