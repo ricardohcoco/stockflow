@@ -1,86 +1,114 @@
-import { useState } from "react";
-import { getHealth } from "../../services/healthService";
-import { ApiError } from "../../services/api";
-import styles from "./Dashboard.module.css";
+import { useEffect, useState } from "react";
 import useAuth from "../../hooks/useAuth";
+import { getProducts } from "../../services/productService";
+import { ApiError } from "../../services/api";
+import type { Product } from "../../types/products";
+import SummaryCard from "../../components/SummaryCard";
+import LowStockList from "../../components/LowStockList";
+import styles from "./Dashboard.module.css";
 
 
 export default function Dashboard() {
-  const { user, isAuthenticated, isInitializing, logout, } = useAuth();
-  const [message, setMessage] = useState("A conexão ainda não foi verificada.");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const { token } = useAuth();
 
-  async function handleCheckConnection() {
-    setLoading(true);
-    setError(false);
-    setMessage("Verificando conexão...");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-    try {
-      const response = await getHealth();
+  useEffect(() => {
+    if (!token) return;
 
-      setMessage(response.message);
-    } catch (error) {
-      setError(true);
+    const authToken = token;
+    let cancelled = false;
 
-      if (error instanceof ApiError) {
-        setMessage(error.message);
-      } else {
-        setMessage("Ocorreu um erro inesperado.");
+    async function loadProducts() {
+      try {
+        const response = await getProducts(authToken);
+
+        if (!cancelled) {
+          setProducts(response.products);
+          setError("");
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setError(
+            error instanceof ApiError
+              ? error.message
+              : "Não foi possível carregar os indicadores.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
-    } finally {
-      setLoading(false);
     }
+
+    void loadProducts();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  const activeProducts = products.filter((product) => product.active);
+
+  const inactiveProducts = products.filter((product) => !product.active);
+
+  const lowStockProducts = activeProducts.filter(
+    (product) =>
+      product.min_quantity > 0 && product.quantity <= product.min_quantity,
+  );
+
+  const totalUnits = activeProducts.reduce(
+    (total, product) => total + product.quantity,
+    0,
+  );
+
+  if (!token) {
+    return <p>É necessário estar autenticado.</p>;
+  }
+
+  if (loading) {
+    return <p>Carregando indicadores...</p>;
+  }
+
+  if (error) {
+    return <p role="alert">{error}</p>;
   }
 
   return (
-    <section className={styles.container}>
-      <h1>Dashboard</h1>
+    <main className={styles.container}>
+      <header className={styles.header}>
+        <h1>Dashboard</h1>
+        <p>Visão geral do estoque</p>
+      </header>
 
-      <p>Aqui você acompanhará um resumo dos seus produtos e do estoque.</p>
+      <section className={styles.summaryGrid} aria-label="Indicadores do estoque">
+        <SummaryCard 
+          title="Produtos ativos"
+          value={activeProducts.length}
+        />
 
-      <div className={styles.sessionCard}>
-        <h2>Sessão do usuário</h2>
+        <SummaryCard
+          title="Produtos inativos"
+          value={inactiveProducts.length}
+        />
 
-        {isInitializing ? (
-          <p>Verificando sessão...</p>
-        ) : isAuthenticated ? (
-          <>
-          <p>
-            Usuário autenticado: <strong>{user?.name}</strong>
-          </p>
-          
-          <p>E-mail: {user?.email}</p>
+        <SummaryCard
+          title="Estoque baixo"
+          value={lowStockProducts.length}
+        />
 
-          <button
-            type="button"
-            className={styles.button}
-            onClick={logout}
-          >
-            Sair
-          </button>
-          </>
-        ) : (
-          <p>Nenhum usuário autenticado.</p>
-        )}
-      </div>
+        <SummaryCard
+          title="Unidades em estoque"
+          value={totalUnits}
+        />
 
-      <div className={styles.connectionCard}>
-        <h2>Conexão com a API</h2>
+      </section>
 
-        <p className={error ? styles.error : styles.message} role="status">
-          {message}
-        </p>
-
-        <button
-          type="button"
-          onClick={handleCheckConnection}
-          disabled={loading}
-          className={styles.button}
-        >
-          {loading ? "Verificando..." : "Verificar conexão"}
-        </button>
-      </div>
-    </section>
+      <LowStockList products={lowStockProducts} />
+      
+    </main>
   );
 }
