@@ -11,11 +11,17 @@ import { loginLimiter } from "./middlewares/loginLimiter.js";
 import { registerProduct, getProduct, getProducts, editProduct, inactivateProduct } from "./controller/productController.js";
 import { createStockMovement, getProductMovements } from "./controller/movementController.js";
 
+const FRONTEND_URL = process.env.FRONTEND_URL;
+
+if (!FRONTEND_URL) {
+    throw new Error("FRONTEND_URL não configurada.")
+}
+
 export const app = express();
 
 app.use(
     cors({
-        origin: process.env.FRONTEND_URL,
+        origin: FRONTEND_URL,
     })
 );
 
