@@ -3,7 +3,7 @@ import useAuth from "../../hooks/useAuth";
 import { getProducts, deactivateProduct } from "../../services/productService";
 import { ApiError } from "../../services/api";
 import type { Product } from "../../types/products";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ProductForm from "../../components/ProductForm";
 import EditProductForm from "../../components/EditProductForm";
 import MovementHistory from "../../components/MovementHistory";
@@ -23,6 +23,37 @@ export default function Products() {
     useState<Product | null>(null);
   const [selectedMovementProduct, setSelectedMovementProduct] =
     useState<Product | null>(null);
+
+  const editRef = useRef<HTMLDivElement>(null);
+  const movementRef = useRef<HTMLDivElement>(null);
+  const historyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (editingProduct) {
+      editRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [editingProduct]);
+
+  useEffect(() => {
+    if (selectedMovementProduct) {
+      movementRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [selectedMovementProduct]);
+
+  useEffect(() => {
+    if (selectedHistoryProduct) {
+      historyRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [selectedHistoryProduct]);
 
   function handleProductCreated() {
     setRefreshKey((current) => current + 1);
@@ -167,12 +198,14 @@ export default function Products() {
       <ProductForm onCreated={handleProductCreated} />
 
       {editingProduct && (
-        <EditProductForm
-          key={editingProduct.id}
-          product={editingProduct}
-          onUpdated={handleProductUpdated}
-          onCancel={handleCancelEdit}
-        />
+        <div ref={editRef} className={styles.scrollTarget}>
+          <EditProductForm
+            key={editingProduct.id}
+            product={editingProduct}
+            onUpdated={handleProductUpdated}
+            onCancel={handleCancelEdit}
+          />
+        </div>
       )}
 
       {products.length === 0 ? (
@@ -255,7 +288,10 @@ export default function Products() {
       )}
 
       {selectedMovementProduct && (
-        <div className={styles.movementSection}>
+        <div
+          ref={movementRef}
+          className={`${styles.movementSection} ${styles.scrollTarget}`}
+        >
           <MovementForm
             key={selectedMovementProduct.id}
             product={selectedMovementProduct}
@@ -266,7 +302,10 @@ export default function Products() {
       )}
 
       {selectedHistoryProduct && (
-        <div className={styles.historySection}>
+        <div
+          ref={historyRef}
+          className={`${styles.historySection} ${styles.scrollTarget}`}
+        >
           <div className={styles.historyActions}>
             <button
               type="button"
