@@ -1,4 +1,4 @@
-import { NavLink, Route, Routes } from "react-router";
+import { NavLink, Route, Routes, useNavigate } from "react-router";
 import styles from "./App.module.css";
 import Dashboard from "./pages/Dashboard";
 import Products from "./pages/Products";
@@ -8,7 +8,13 @@ import useAuth from "./hooks/useAuth";
 import ProtectedRoute from "./ProtectedRoute";
 
 export default function App() {
-  const { isAuthenticated, isInitializing } = useAuth();
+  const { isAuthenticated, isInitializing, logout } = useAuth();
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    logout();
+    navigate("/login", { replace: true })
+  }
 
   return (
     <div className={styles.app}>
@@ -39,6 +45,14 @@ export default function App() {
                     >
                       Produtos
                     </NavLink>
+
+                    <button
+                      type="button"
+                      className={styles.logoutButton}
+                      onClick={handleLogout}
+                    >
+                      Sair
+                    </button>
                   </>
                 ) : (
                   <>
